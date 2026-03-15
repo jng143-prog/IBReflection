@@ -1,0 +1,441 @@
+DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IB Unit Reflection Grabber</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;600;700&display=swap');
+        
+        body {
+            font-family: 'Lexend', sans-serif;
+            background-color: #f0f4f8;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
+        }
+
+        .step-content {
+            display: none;
+        }
+
+        .step-content.active {
+            display: block;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        input[type="range"] {
+            accent-color: #4f46e5;
+        }
+
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            z-index: 100;
+            pointer-events: none;
+            animation: fall 3s linear forwards;
+        }
+
+        @keyframes fall {
+            to { transform: translateY(100vh) rotate(360deg); }
+        }
+
+        .response-list {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        #authModal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 200;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(4px);
+        }
+
+        pre {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <!-- Password Modal -->
+    <div id="authModal">
+        <div class="bg-white p-8 rounded-2xl shadow-2xl max-w-sm w-full mx-4">
+            <h3 class="text-xl font-bold text-gray-800 mb-4">Teacher Access</h3>
+            <p class="text-sm text-gray-500 mb-4">Please enter the teacher password to view class responses.</p>
+            <input type="password" id="passInput" class="w-full p-3 border-2 border-gray-100 rounded-xl mb-4 focus:border-indigo-500 outline-none" placeholder="Enter code...">
+            <div class="flex gap-2">
+                <button onclick="closeAuthModal()" class="flex-1 py-2 text-gray-500 font-semibold">Cancel</button>
+                <button onclick="verifyTeacher()" class="flex-1 py-2 bg-indigo-600 text-white rounded-lg font-semibold">Login</button>
+            </div>
+            <p id="authError" class="text-red-500 text-xs mt-2 hidden">Incorrect password. Access denied.</p>
+        </div>
+    </div>
+
+    <div class="max-w-3xl w-full glass-card rounded-3xl p-8 md:p-12 relative overflow-hidden transition-all duration-500" id="container">
+        <!-- Progress Bar -->
+        <div id="progress-container" class="w-full bg-gray-200 h-2 rounded-full mb-8">
+            <div id="progress-bar" class="bg-indigo-600 h-2 rounded-full transition-all duration-500" style="width: 0%;"></div>
+        </div>
+
+        <header class="mb-8" id="main-header">
+            <h1 class="text-3xl font-bold text-gray-800">Unit Reflection 🚀</h1>
+            <p class="text-gray-500">Think back on your journey through this IB unit.</p>
+        </header>
+
+        <form id="reflectionForm">
+            <!-- Step 0: Name & Entrance -->
+            <div class="step-content active" id="step0">
+                <h2 class="text-xl font-semibold mb-4 text-indigo-700">Let's Get Started</h2>
+                <div class="space-y-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">What is your name?</label>
+                        <input type="text" name="studentName" id="studentNameInput" class="w-full p-4 rounded-xl border-2 border-gray-100 focus:border-indigo-500 focus:outline-none transition" placeholder="First and Last Name">
+                    </div>
+                    <div class="pt-4 border-t border-gray-100">
+                        <button type="button" onclick="openAuthModal()" class="text-indigo-600 text-sm font-semibold hover:underline">Teacher? View & Export to Toddle →</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 1: The Vibe Check -->
+            <div class="step-content" id="step1">
+                <h2 class="text-xl font-semibold mb-4 text-indigo-700">1. The Vibe Check</h2>
+                <div class="space-y-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">What did you like the MOST about this unit?</label>
+                        <textarea name="likes" class="w-full p-4 rounded-xl border-2 border-gray-100 focus:border-indigo-500 focus:outline-none transition" rows="3" placeholder="A specific project, a topic, or even a debate..."></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">If you were the teacher, what would you do differently?</label>
+                        <textarea name="different" class="w-full p-4 rounded-xl border-2 border-gray-100 focus:border-indigo-500 focus:outline-none transition" rows="3" placeholder="Be honest! Better resources? More time?"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 2: Leveling Up -->
+            <div class="step-content" id="step2">
+                <h2 class="text-xl font-semibold mb-4 text-indigo-700">2. Leveling Up</h2>
+                <div class="space-y-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">What new skills or knowledge did you acquire?</label>
+                        <textarea name="skills" class="w-full p-4 rounded-xl border-2 border-gray-100 focus:border-indigo-500 focus:outline-none transition" rows="3" placeholder="e.g., 'I learned how to analyze sources'"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">How would you rate your growth? (0-10)</label>
+                        <div class="flex items-center gap-4">
+                            <input type="range" name="growth" min="0" max="10" value="5" class="flex-grow h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                            <span id="growthVal" class="font-bold text-indigo-600 text-xl">5</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 3: The Challenge -->
+            <div class="step-content" id="step3">
+                <h2 class="text-xl font-semibold mb-4 text-indigo-700">3. The Struggle</h2>
+                <div class="space-y-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Where did you encounter challenges?</label>
+                        <textarea name="challenges" class="w-full p-4 rounded-xl border-2 border-gray-100 focus:border-indigo-500 focus:outline-none transition" rows="2" placeholder="What was the hard part?"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">How did you overcome them?</label>
+                        <textarea name="overcoming" class="w-full p-4 rounded-xl border-2 border-gray-100 focus:border-indigo-500 focus:outline-none transition" rows="2" placeholder="What did you do to solve it?"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">What does that tell you about how YOU learn?</label>
+                        <textarea name="meta" class="w-full p-4 rounded-xl border-2 border-gray-100 focus:border-indigo-500 focus:outline-none transition" rows="2" placeholder="What kind of learner are you?"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 4: Next Steps -->
+            <div class="step-content" id="step4">
+                <h2 class="text-xl font-semibold mb-4 text-indigo-700">4. Support & Future</h2>
+                <div class="space-y-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">What might you want more help with?</label>
+                        <textarea name="help" class="w-full p-4 rounded-xl border-2 border-gray-100 focus:border-indigo-500 focus:outline-none transition" rows="4" placeholder="Be specific!"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dashboard Screen -->
+            <div class="step-content" id="dashboard">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">Teacher Dashboard</h2>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="location.reload()" class="bg-gray-100 px-4 py-2 rounded-lg text-sm font-semibold">Back</button>
+                        <button type="button" id="copyAllBtn" class="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-semibold">Copy Toddle Report</button>
+                    </div>
+                </div>
+
+                <!-- Aggregated Data Summary -->
+                <div id="statsSummary" class="grid grid-cols-2 gap-4 mb-6">
+                    <!-- Dynamic Stats -->
+                </div>
+
+                <div id="responsesContainer" class="response-list space-y-4">
+                    <p class="text-gray-400 italic text-center py-8">Loading reflections...</p>
+                </div>
+            </div>
+
+            <!-- Success Screen -->
+            <div class="step-content text-center" id="success">
+                <div class="py-6">
+                    <div class="text-6xl mb-4">🏆</div>
+                    <h2 class="text-3xl font-bold text-gray-800 mb-2">Nice work!</h2>
+                    <p class="text-gray-500 mb-8">Your reflection has been sent to your teacher.</p>
+                    <button type="button" onclick="openAuthModal()" class="px-8 py-3 bg-indigo-600 text-white rounded-full font-semibold hover:bg-indigo-700 transition">Teacher Dashboard</button>
+                </div>
+            </div>
+
+            <!-- Navigation Buttons -->
+            <div id="nav-btns" class="flex justify-between items-center mt-10">
+                <button type="button" id="prevBtn" class="px-6 py-3 text-gray-400 font-semibold hover:text-gray-600 transition invisible">Back</button>
+                <button type="button" id="nextBtn" class="px-8 py-3 bg-indigo-600 text-white rounded-full font-semibold shadow-lg shadow-indigo-200 hover:scale-105 transition-all">Next Step</button>
+            </div>
+        </form>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getFirestore, collection, addDoc, getDocs, Timestamp, query } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'ib-reflection-v1';
+
+        const teacherPassword = "IBTeacher2024";
+        let currentUser = null;
+        let lastFetchedData = [];
+
+        async function startApp() {
+            try {
+                await signInAnonymously(auth);
+                onAuthStateChanged(auth, (user) => { currentUser = user; });
+            } catch (err) { console.error(err); }
+        }
+        startApp();
+
+        const steps = ['step0', 'step1', 'step2', 'step3', 'step4', 'success'];
+        let currentStep = 0;
+
+        const nextBtn = document.getElementById('nextBtn');
+        const prevBtn = document.getElementById('prevBtn');
+        const progressBar = document.getElementById('progress-bar');
+        const growthInput = document.querySelector('input[name="growth"]');
+        const growthVal = document.getElementById('growthVal');
+        const authModal = document.getElementById('authModal');
+        const passInput = document.getElementById('passInput');
+        const authError = document.getElementById('authError');
+        const container = document.getElementById('container');
+
+        growthInput.addEventListener('input', (e) => {
+            growthVal.innerText = e.target.value;
+        });
+
+        nextBtn.addEventListener('click', async () => {
+            if (currentStep === 0 && !document.getElementById('studentNameInput').value) {
+                alert("Please enter your name first!");
+                return;
+            }
+            if (currentStep === steps.length - 2) {
+                await submitReflection();
+            } else if (currentStep < steps.length - 1) {
+                changeStep(1);
+            }
+        });
+
+        prevBtn.addEventListener('click', () => { if (currentStep > 0) changeStep(-1); });
+
+        window.openAuthModal = function() {
+            authModal.style.display = 'flex';
+            passInput.value = '';
+            authError.classList.add('hidden');
+            passInput.focus();
+        }
+
+        window.closeAuthModal = function() { authModal.style.display = 'none'; }
+
+        window.verifyTeacher = function() {
+            if (passInput.value === teacherPassword) {
+                closeAuthModal();
+                showDashboard();
+            } else {
+                authError.classList.remove('hidden');
+            }
+        }
+
+        passInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') verifyTeacher(); });
+
+        window.showDashboard = async function() {
+            container.classList.remove('max-w-2xl');
+            container.classList.add('max-w-4xl');
+            document.querySelectorAll('.step-content').forEach(s => s.classList.remove('active'));
+            document.getElementById('dashboard').classList.add('active');
+            document.getElementById('nav-btns').style.display = 'none';
+            document.getElementById('progress-container').style.display = 'none';
+            document.getElementById('main-header').style.display = 'none';
+            await loadResponses();
+        }
+
+        function changeStep(dir) {
+            document.getElementById(steps[currentStep]).classList.remove('active');
+            currentStep += dir;
+            document.getElementById(steps[currentStep]).classList.add('active');
+            updateUI();
+        }
+
+        function updateUI() {
+            const progress = (currentStep / (steps.length - 1)) * 100;
+            progressBar.style.width = `${progress}%`;
+            prevBtn.style.visibility = (currentStep === 0 || currentStep === steps.length - 1) ? 'hidden' : 'visible';
+            nextBtn.innerText = currentStep === steps.length - 2 ? 'Send to Teacher' : 'Next Step';
+            nextBtn.className = currentStep === steps.length - 2 ? 
+                'px-8 py-3 bg-green-600 text-white rounded-full font-semibold shadow-lg transition-all' : 
+                'px-8 py-3 bg-indigo-600 text-white rounded-full font-semibold shadow-lg transition-all';
+
+            if (currentStep === steps.length - 1) {
+                document.getElementById('nav-btns').style.display = 'none';
+                createConfetti();
+            }
+        }
+
+        async function submitReflection() {
+            if (!currentUser) return;
+            nextBtn.disabled = true;
+            nextBtn.innerText = "Sending...";
+            const formData = new FormData(document.getElementById('reflectionForm'));
+            const data = { submittedAt: Timestamp.now(), uid: currentUser.uid };
+            formData.forEach((value, key) => data[key] = value);
+            try {
+                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'reflections'), data);
+                changeStep(1);
+            } catch (err) {
+                alert("Error saving.");
+                nextBtn.disabled = false;
+            }
+        }
+
+        async function loadResponses() {
+            const container = document.getElementById('responsesContainer');
+            const statsSummary = document.getElementById('statsSummary');
+            try {
+                const q = query(collection(db, 'artifacts', appId, 'public', 'data', 'reflections'));
+                const snapshot = await getDocs(q);
+                lastFetchedData = snapshot.docs.map(doc => doc.data())
+                    .sort((a, b) => b.submittedAt.toMillis() - a.submittedAt.toMillis());
+
+                if (lastFetchedData.length === 0) {
+                    container.innerHTML = '<p class="text-gray-400 text-center py-8">No responses yet.</p>';
+                    return;
+                }
+
+                // Quantitative Aggregation
+                const avgGrowth = (lastFetchedData.reduce((acc, curr) => acc + parseInt(curr.growth), 0) / lastFetchedData.length).toFixed(1);
+                
+                statsSummary.innerHTML = `
+                    <div class="bg-indigo-50 p-4 rounded-xl border border-indigo-100">
+                        <p class="text-indigo-600 text-xs font-bold uppercase">Total Responses</p>
+                        <p class="text-3xl font-bold text-indigo-900">${lastFetchedData.length}</p>
+                    </div>
+                    <div class="bg-green-50 p-4 rounded-xl border border-green-100">
+                        <p class="text-green-600 text-xs font-bold uppercase">Avg. Self-Rating</p>
+                        <p class="text-3xl font-bold text-green-900">${avgGrowth}/10</p>
+                    </div>
+                `;
+
+                // Qualitative List
+                container.innerHTML = lastFetchedData.map(item => `
+                    <div class="p-4 bg-white rounded-xl border border-gray-100 shadow-sm text-sm">
+                        <div class="flex justify-between items-start border-b pb-2 mb-2">
+                            <h4 class="font-bold text-indigo-700">${item.studentName}</h4>
+                            <span class="text-[10px] text-gray-400">Growth: ${item.growth}/10</span>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-2">
+                            <p><strong>Liked:</strong> ${item.likes}</p>
+                            <p><strong>Skills:</strong> ${item.skills}</p>
+                            <p><strong>Challenges:</strong> ${item.challenges}</p>
+                            <p><strong>Meta:</strong> ${item.meta}</p>
+                        </div>
+                        <div class="mt-2 text-indigo-600 bg-indigo-50 p-2 rounded italic">
+                            <strong>Support Needed:</strong> ${item.help || 'None'}
+                        </div>
+                    </div>
+                `).join('');
+            } catch (err) { container.innerHTML = '<p class="text-red-400">Error loading data.</p>'; }
+        }
+
+        // Copy to Toddle Formatting Logic
+        document.getElementById('copyAllBtn').addEventListener('click', () => {
+            if (lastFetchedData.length === 0) return;
+
+            const avgGrowth = (lastFetchedData.reduce((acc, curr) => acc + parseInt(curr.growth), 0) / lastFetchedData.length).toFixed(1);
+
+            let report = `--- TODDLE UNIT REFLECTION REPORT ---\n`;
+            report += `DATE: ${new Date().toLocaleDateString()}\n`;
+            report += `TOTAL RESPONSES: ${lastFetchedData.length}\n`;
+            report += `AVG. GROWTH RATING: ${avgGrowth}/10\n\n`;
+            
+            report += `[QUALITATIVE SUMMARY]\n`;
+            lastFetchedData.forEach((item, idx) => {
+                report += `${idx + 1}. ${item.studentName.toUpperCase()}\n`;
+                report += `   - Key Learning: ${item.skills}\n`;
+                report += `   - Challenges & Metacognition: ${item.challenges} (${item.meta})\n`;
+                report += `   - Support Needed: ${item.help || 'N/A'}\n\n`;
+            });
+
+            const dummy = document.createElement("textarea");
+            document.body.appendChild(dummy);
+            dummy.value = report;
+            dummy.select();
+            document.execCommand("copy");
+            document.body.removeChild(dummy);
+
+            const btn = document.getElementById('copyAllBtn');
+            const originalText = btn.innerText;
+            btn.innerText = "Copied to Clipboard!";
+            btn.classList.replace('bg-indigo-600', 'bg-green-600');
+            setTimeout(() => {
+                btn.innerText = originalText;
+                btn.classList.replace('bg-green-600', 'bg-indigo-600');
+            }, 2000);
+        });
+
+        function createConfetti() {
+            for (let i = 0; i < 40; i++) {
+                const confetti = document.createElement('div');
+                confetti.classList.add('confetti');
+                confetti.style.left = Math.random() * 100 + 'vw';
+                confetti.style.top = '-10px';
+                confetti.style.backgroundColor = ['#f1c40f', '#e67e22', '#3498db', '#2ecc71', '#9b59b6'][Math.floor(Math.random() * 5)];
+                confetti.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                document.body.appendChild(confetti);
+                setTimeout(() => confetti.remove(), 4000);
+            }
+        }
+    </script>
+</body>
+</html>
